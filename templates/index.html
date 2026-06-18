@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Hub</title>
+    <meta name="description" content="A premium, modern dashboard to view, search, and share the latest BigQuery release notes.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+    <div class="stars-bg"></div>
+    <div class="glow-sphere sphere-1"></div>
+    <div class="glow-sphere sphere-2"></div>
+
+    <div class="app-container">
+        <!-- Header Section -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-cube fa-bounce" style="--fa-bounce-start-scale-x: 1; --fa-bounce-start-scale-y: 1; --fa-bounce-jump-height: 4px; --fa-bounce-land-scale-x: 1; --fa-bounce-land-scale-y: 1;"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery <span>Release Hub</span></h1>
+                    <p class="subtitle">Stay updated with real-time Google Cloud BigQuery developments</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <div class="feed-status" id="feed-status">
+                    <span class="status-indicator active"></span>
+                    <span id="status-text">Connecting to feed...</span>
+                </div>
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <i class="fa-solid fa-arrows-rotate" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Overview Banner -->
+        <section class="stats-banner glass-panel">
+            <div class="stat-card">
+                <span class="stat-label">Total Updates</span>
+                <span class="stat-value" id="stat-total">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Features Added</span>
+                <span class="stat-value text-success" id="stat-features">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Announcements</span>
+                <span class="stat-value text-info" id="stat-announcements">-</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Issues & Fixes</span>
+                <span class="stat-value text-warning" id="stat-issues">-</span>
+            </div>
+        </section>
+
+        <!-- Dashboard Content -->
+        <main class="dashboard-layout">
+            <!-- Sidebar Filters -->
+            <aside class="sidebar-panel glass-panel">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search releases, features, keys..." autocomplete="off">
+                </div>
+
+                <div class="filter-section">
+                    <h3>Filter by Type</h3>
+                    <div class="filter-chips" id="type-filters">
+                        <button class="chip active" data-type="all">
+                            <span class="chip-dot"></span> All Updates
+                        </button>
+                        <button class="chip" data-type="feature">
+                            <span class="chip-dot feature-dot"></span> Features
+                        </button>
+                        <button class="chip" data-type="announcement">
+                            <span class="chip-dot announcement-dot"></span> Announcements
+                        </button>
+                        <button class="chip" data-type="issue">
+                            <span class="chip-dot issue-dot"></span> Issues
+                        </button>
+                        <button class="chip" data-type="deprecation">
+                            <span class="chip-dot deprecation-dot"></span> Deprecations
+                        </button>
+                        <button class="chip" data-type="other">
+                            <span class="chip-dot other-dot"></span> Others
+                        </button>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h3>Sorting</h3>
+                    <select id="sort-select" class="custom-select">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                    </select>
+                </div>
+                
+                <div class="sidebar-footer">
+                    <p>Powered by Flask & BigQuery XML Feed</p>
+                    <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" class="feed-link">
+                        <i class="fa-solid fa-rss"></i> Raw Atom Feed
+                    </a>
+                </div>
+            </aside>
+
+            <!-- Release Notes Stream -->
+            <section class="feed-container">
+                <div class="loading-state" id="loading-state">
+                    <div class="quantum-spinner">
+                        <div class="circle"></div>
+                        <div class="circle"></div>
+                        <div class="circle"></div>
+                    </div>
+                    <p>Fetching and parsing BigQuery release notes...</p>
+                </div>
+
+                <div class="error-state hidden" id="error-state">
+                    <i class="fa-solid fa-circle-exclamation error-icon"></i>
+                    <h2>Failed to load release notes</h2>
+                    <p id="error-message">Something went wrong while fetching data from the server.</p>
+                    <button class="btn btn-secondary" onclick="fetchReleases()">
+                        <i class="fa-solid fa-arrows-rotate"></i> Try Again
+                    </button>
+                </div>
+
+                <div class="empty-state hidden" id="empty-state">
+                    <i class="fa-solid fa-inbox empty-icon"></i>
+                    <h2>No releases found</h2>
+                    <p>Try adjusting your search terms or filter selections.</p>
+                </div>
+
+                <div class="releases-stream hidden" id="releases-stream">
+                    <!-- Cards will be dynamically injected here -->
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Twitter Composer Modal -->
+    <div class="modal-backdrop hidden" id="tweet-modal">
+        <div class="modal-card glass-panel animate-zoom">
+            <div class="modal-header">
+                <h2><i class="fa-brands fa-x-twitter"></i> Share Release Update</h2>
+                <button class="modal-close" id="modal-close-btn">&times;</button>
+            </div>
+            
+            <div class="modal-body">
+                <!-- Selected Note Preview -->
+                <div class="source-preview">
+                    <span class="preview-tag" id="preview-type-tag">Feature</span>
+                    <span class="preview-date" id="preview-date-tag">June 17, 2026</span>
+                    <p id="preview-text-snippet">Preview content goes here...</p>
+                </div>
+
+                <!-- Tweet Edit Area -->
+                <div class="tweet-editor-container">
+                    <label for="tweet-textarea">Craft your Tweet / Post:</label>
+                    <textarea id="tweet-textarea" rows="5" maxlength="280" placeholder="What's happening?"></textarea>
+                    
+                    <div class="editor-footer">
+                        <span class="char-counter" id="char-counter">0 / 280</span>
+                        <button class="btn btn-sm btn-outline-primary" id="suggest-tweet-btn">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto-Generate Draft
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Modern Live Mock Tweet Card -->
+                <div class="tweet-preview-card">
+                    <div class="tweet-header">
+                        <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150&auto=format&fit=crop&q=60" alt="Avatar" class="tweet-avatar">
+                        <div class="tweet-user">
+                            <span class="display-name">Cloud Explorer</span>
+                            <span class="username">@cloud_explorer</span>
+                        </div>
+                        <i class="fa-brands fa-x-twitter tweet-brand-icon"></i>
+                    </div>
+                    <div class="tweet-content" id="live-tweet-preview">
+                        Your tweet draft will preview here dynamically...
+                    </div>
+                    <div class="tweet-actions">
+                        <span><i class="fa-regular fa-comment"></i> 0</span>
+                        <span><i class="fa-regular fa-repost"></i> 0</span>
+                        <span><i class="fa-regular fa-heart"></i> 0</span>
+                        <span><i class="fa-regular fa-bookmark"></i></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="modal-cancel-btn">Cancel</button>
+                <button class="btn btn-secondary" id="copy-tweet-btn">
+                    <i class="fa-solid fa-copy"></i> Copy Draft
+                </button>
+                <button class="btn btn-twitter" id="publish-tweet-btn">
+                    <i class="fa-brands fa-x-twitter"></i> Post to X / Twitter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="toast-notification hidden">
+        <i class="fa-solid fa-circle-check toast-icon"></i>
+        <span id="toast-message">Success message here</span>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

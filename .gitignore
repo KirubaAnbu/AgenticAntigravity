@@ -1,0 +1,17 @@
+# Virtual environment
+venv/
+.venv/
+ENV/
+
+# Python Cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Flask environment
+.env
+
+# OS Files
+.DS_Store
+Thumbs.db
